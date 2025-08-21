@@ -1,0 +1,141 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
+
+# ------- Menu Dictionary -------
+menu = {
+    1: ("Regular Tea", 20), 2: ("Masala Tea", 25), 3: ("Coffee", 25), 4: ("Cold Drink", 30),
+    5: ("Bread Butter", 30), 6: ("Bread Jam", 30), 7: ("Veg Sandwich", 50), 8: ("Veg Toast Sandwich", 60),
+    9: ("Cheese Toast Sandwich", 70), 10: ("Grilled Sandwich", 70),
+    11: ("Shahi Paneer", 250), 12: ("Kadai Paneer", 250), 13: ("Handi Paneer", 270), 14: ("Palak Paneer", 260),
+    15: ("Plain Dosa", 50), 16: ("Onion Dosa", 60), 17: ("Masala Dosa", 50), 18: ("Paneer Dosa", 60),
+    19: ("Sambar Vada", 40), 20: ("Medu Vada", 50), 21: ("Tomato Soup", 110), 22: ("Hot & Sour", 110),
+    23: ("Veg Noodle Soup", 110), 24: ("Sweet Corn Soup", 110), 25: ("Veg Manchow", 110),
+    26: ("Plain Roti", 10), 27: ("Butter Roti", 20), 28: ("Tandoori Roti", 20), 29: ("Butter Naan", 20),
+    30: ("Plain Rice", 90), 31: ("Jeera Rice", 90), 32: ("Veg Pulao", 110), 33: ("Fried Rice", 110),
+    34: ("Peas Pulao", 110), 35: ("Vanilla", 50), 36: ("Butterscotch", 50), 37: ("Chocolate", 60),
+    38: ("Strawberry", 50), 39: ("Mango", 50), 40: ("Pineapple", 50)
+}
+
+order = {}  # Store current order
+
+
+class RestaurantBillingSystem:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Hotel Ancasa - Billing System")
+        self.root.geometry("600x650")
+        self.root.configure(bg="#f0f0f0")
+        self.create_ui()
+
+    # -------- UI Setup --------
+    def create_ui(self):
+        self.create_header()
+        self.create_menu_selection()
+        self.create_order_list()
+        self.create_buttons()
+        self.configure_styles()
+
+    def create_header(self):
+        frame = tk.Frame(self.root, bg="#2c3e50", pady=10)
+        frame.pack(fill="x")
+        tk.Label(frame, text="Hotel Ancasa", font=("Arial", 20, "bold"), bg="#2c3e50", fg="white").pack()
+        tk.Label(frame, text="Restaurant Billing System", font=("Arial", 12), bg="#2c3e50", fg="#ecf0f1").pack()
+
+    def create_menu_selection(self):
+        frame = tk.Frame(self.root, bg="#f0f0f0", pady=10)
+        frame.pack(fill="x")
+
+        tk.Label(frame, text="Select an Item:", font=("Arial", 12), bg="#f0f0f0").pack(anchor="w")
+
+        menu_items = [f"{name} - ₹{price}" for name, price in menu.values()]
+        self.item_var = tk.StringVar(value=menu_items[0])
+        self.item_combobox = ttk.Combobox(frame, textvariable=self.item_var, values=menu_items, state="readonly", width=40)
+        self.item_combobox.pack(pady=5)
+
+        tk.Label(frame, text="Quantity:", font=("Arial", 12), bg="#f0f0f0").pack(anchor="w")
+        self.quantity_var = tk.IntVar(value=1)
+        ttk.Spinbox(frame, from_=1, to=20, textvariable=self.quantity_var, width=5).pack(anchor="w", pady=5)
+
+        ttk.Button(frame, text="Add to Order", command=self.add_to_order, style="Accent.TButton").pack(pady=10)
+
+    def create_order_list(self):
+        frame = tk.Frame(self.root, bg="#f0f0f0")
+        frame.pack(fill="both", expand=True, padx=10, pady=10)
+
+        tk.Label(frame, text="Your Order:", font=("Arial", 12, "bold"), bg="#f0f0f0").pack(anchor="w")
+
+        self.order_listbox = tk.Listbox(frame, width=50, height=10, font=("Arial", 10), selectbackground="#3498db")
+        scrollbar = ttk.Scrollbar(frame, orient="vertical", command=self.order_listbox.yview)
+        self.order_listbox.configure(yscrollcommand=scrollbar.set)
+        self.order_listbox.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+
+    def create_buttons(self):
+        frame = tk.Frame(self.root, bg="#f0f0f0", pady=10)
+        frame.pack(fill="x", padx=10)
+        ttk.Button(frame, text="Generate Bill", command=self.generate_bill, style="Success.TButton").pack(side="left", expand=True, fill="x", padx=5)
+        ttk.Button(frame, text="Reset Order", command=self.reset_order, style="Danger.TButton").pack(side="left", expand=True, fill="x", padx=5)
+
+    def configure_styles(self):
+        style = ttk.Style()
+        style.configure("TButton", font=("Arial", 10), padding=5)
+        style.configure("Accent.TButton", background="#3498db", foreground="white")
+        style.configure("Success.TButton", background="#2ecc71", foreground="white")
+        style.configure("Danger.TButton", background="#e74c3c", foreground="white")
+
+    # -------- Order Handling --------
+    def add_to_order(self):
+        selected_item = self.item_var.get()
+        quantity = self.quantity_var.get()
+        name, price = selected_item.split(" - ₹")
+        price = int(price)
+        total = price * quantity
+
+        if name in order:
+            order[name]["quantity"] += quantity
+            order[name]["total_price"] += total
+        else:
+            order[name] = {"quantity": quantity, "total_price": total}
+
+        self.update_order_list()
+
+    def update_order_list(self):
+        self.order_listbox.delete(0, tk.END)
+        for item, details in order.items():
+            self.order_listbox.insert(tk.END, f"{item} x{details['quantity']} - ₹{details['total_price']}")
+
+    def generate_bill(self):
+        if not order:
+            messagebox.showwarning("No Order", "Please add items before generating a bill!")
+            return
+
+        total = sum(item["total_price"] for item in order.values())
+        lines = [f"{name} (x{details['quantity']}): ₹{details['total_price']}" for name, details in order.items()]
+
+        summary = (
+            f"╔{'═'*40}╗\n"
+            f"║{'Hotel Ancasa - Bill Summary':^40}║\n"
+            f"╠{'═'*40}╣\n"
+            f"║{'Your Order:':<39}║\n"
+        )
+        for line in lines:
+            summary += f"║ {line:<38}║\n"
+        summary += (
+            f"╠{'═'*40}╣\n"
+            f"║{'Total Bill:':<20}₹{total:>18}║\n"
+            f"╚{'═'*40}╝\n"
+            f"\nThank you for dining with us!"
+        )
+
+        messagebox.showinfo("Bill Summary", summary)
+
+    def reset_order(self):
+        global order
+        order = {}
+        self.order_listbox.delete(0, tk.END)
+        messagebox.showinfo("Order Reset", "Your order has been reset.")
+
+
+# -------- Main --------
+if __name__ == "__main__":
+    root = tk.Tk()
